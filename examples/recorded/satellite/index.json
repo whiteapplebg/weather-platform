@@ -1,0 +1,23 @@
+{
+  "product": "EUMETSAT_GeoRing_DayNight",
+  "bounds": [
+    [
+      -80,
+      -180
+    ],
+    [
+      80,
+      180
+    ]
+  ],
+  "frames": [
+    {
+      "time": "2026-12-09T12:00:00Z",
+      "file": "blue_20261209T120000Z.webp"
+    },
+    {
+      "time": "2026-12-09T15:00:00Z",
+      "file": "blue_20261209T150000Z.webp"
+    }
+  ]
+}

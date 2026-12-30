@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<StyledLayerDescriptor version="1.0.0"
+ xsi:schemaLocation="http://www.opengis.net/sld StyledLayerDescriptor.xsd"
+ xmlns="http://www.opengis.net/sld"
+ xmlns:ogc="http://www.opengis.net/ogc"
+ xmlns:xlink="http://www.w3.org/1999/xlink"
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <NamedLayer>
+    <Name>temperature</Name>
+    <UserStyle>
+      <Title>Temperature Color Map</Title>
+      <Abstract>Temperature color map for weather visualization</Abstract>
+      <FeatureTypeStyle>
+        <Rule>
+          <RasterSymbolizer>
+    <ChannelSelection>
+      <GrayChannel>
+        <SourceChannelName>1</SourceChannelName>
+      </GrayChannel>
+    </ChannelSelection>
+    <InterpolationMethod>
+      <InterpolationType>bicubic</InterpolationType>
+      <NumNeighbors>16</NumNeighbors>
+    </InterpolationMethod>
+
+            <Opacity>0.7</Opacity>
+            <ColorMap>
+              <ColorMapEntry color="#4a326c" quantity="-40"/>
+              <ColorMapEntry color="#7151a3" quantity="-30"/>
+              <ColorMapEntry color="#4c60b3" quantity="-20"/>
+              <ColorMapEntry color="#2989c3" quantity="-10"/>
+              <ColorMapEntry color="#62d0e2" quantity="0"/>
+              <ColorMapEntry color="#37b895" quantity="10"/>
+              <ColorMapEntry color="#b7cb5a" quantity="20"/>
+              <ColorMapEntry color="#f6cb58" quantity="25"/>
+              <ColorMapEntry color="#f69549" quantity="30"/>
+              <ColorMapEntry color="#e75949" quantity="35"/>
+              <ColorMapEntry color="#972850" quantity="45"/>
+            </ColorMap>
+          </RasterSymbolizer>
+        </Rule>
+      </FeatureTypeStyle>
+    </UserStyle>
+  </NamedLayer>
+</StyledLayerDescriptor>

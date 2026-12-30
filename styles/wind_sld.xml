@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<StyledLayerDescriptor version="1.0.0"
+  xmlns="http://www.opengis.net/sld"
+  xmlns:ogc="http://www.opengis.net/ogc"
+  xmlns:xlink="http://www.w3.org/1999/xlink"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.opengis.net/sld http://schemas.opengis.net/sld/1.0.0/StyledLayerDescriptor.xsd">
+
+  <NamedLayer>
+    <Name>wind_speed</Name>
+    <UserStyle>
+      <Title>Wind Speed Heatmap</Title>
+      <Abstract>Windy.com style wind speed color ramp (m/s)</Abstract>
+      <FeatureTypeStyle>
+        <Rule>
+          <RasterSymbolizer>
+    <ChannelSelection>
+      <GrayChannel>
+        <SourceChannelName>1</SourceChannelName>
+      </GrayChannel>
+    </ChannelSelection>
+    <InterpolationMethod>
+      <InterpolationType>bicubic</InterpolationType>
+      <NumNeighbors>16</NumNeighbors>
+    </InterpolationMethod>
+
+            <Opacity>1</Opacity>
+            <ColorMap type="ramp" fallbackValue="#00000000">
+              <ColorMapEntry color="#60658c" quantity="0" label="0"/>
+              <ColorMapEntry color="#467ba7" quantity="3" label="3"/>
+              <ColorMapEntry color="#398b99" quantity="6" label="6"/>
+              <ColorMapEntry color="#499969" quantity="9" label="9"/>
+              <ColorMapEntry color="#98a54d" quantity="12" label="12"/>
+              <ColorMapEntry color="#c8a250" quantity="15" label="15"/>
+              <ColorMapEntry color="#c77a4e" quantity="20" label="20"/>
+              <ColorMapEntry color="#a94a50" quantity="25" label="25"/>
+              <ColorMapEntry color="#965783" quantity="30" label="30"/>
+            </ColorMap>
+          </RasterSymbolizer>
+        </Rule>
+      </FeatureTypeStyle>
+    </UserStyle>
+  </NamedLayer>
+</StyledLayerDescriptor>

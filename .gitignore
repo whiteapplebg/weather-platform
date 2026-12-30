@@ -1,0 +1,57 @@
+# Machine-specific environments and offline media
+.venv/
+.venv-offline/
+wheelhouse/
+offline-data/
+offline-settings.json
+OFFLINE_ONLY
+data/
+logs/
+photon_data/
+*.mbtiles
+*.pmtiles
+*.osm.pbf
+*.tar
+*.tar.bz2
+*.whl
+*.part
+*.npz
+*.sqlite
+!frontend/atlas/roads.sqlite
+*.db
+*.grib2
+!examples/recorded/raw/gfs_*_20261208_06_f02[47].grib2
+*.tiff
+*.tif
+*.webp
+!frontend/atlas/relief/**/*.webp
+!examples/recorded/satellite/blue_20261209T120000Z.webp
+!examples/recorded/satellite/blue_20261209T150000Z.webp
+examples/recorded/forecast-cache/
+examples/recorded/history/
+docs/RESUME.md
+/dist/
+/00 从这里开始/
+/从这里开始/
+/联网版/导出包/
+*.log
+*.zip
+
+# Development tools
+__pycache__/
+*.py[cod]
+.idea/
+.vscode/
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+Thumbs.db
+
+# Credentials and local overrides
+.env.*
+!.env.example
+*.pem
+*.key
+.env
+*.pfx
+*.p12

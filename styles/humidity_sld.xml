@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld" xmlns:ogc="http://www.opengis.net/ogc">
+  <NamedLayer><Name>humidity</Name><UserStyle><Title>Humidity</Title><FeatureTypeStyle><Rule><RasterSymbolizer>
+    <ChannelSelection>
+      <GrayChannel>
+        <SourceChannelName>1</SourceChannelName>
+      </GrayChannel>
+    </ChannelSelection>
+    <InterpolationMethod>
+      <InterpolationType>bicubic</InterpolationType>
+      <NumNeighbors>16</NumNeighbors>
+    </InterpolationMethod>
+<Opacity>0.7</Opacity><ColorMap type="ramp">
+              <ColorMapEntry color="#b57043" quantity="0"/>
+              <ColorMapEntry color="#e5b66b" quantity="25"/>
+              <ColorMapEntry color="#b6d4ac" quantity="50"/>
+              <ColorMapEntry color="#349fa6" quantity="75"/>
+              <ColorMapEntry color="#2a74ab" quantity="90"/>
+              <ColorMapEntry color="#454690" quantity="100"/>
+            </ColorMap></RasterSymbolizer></Rule></FeatureTypeStyle></UserStyle></NamedLayer>
+</StyledLayerDescriptor>

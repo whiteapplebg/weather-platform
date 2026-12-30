@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld" xmlns:ogc="http://www.opengis.net/ogc">
+  <NamedLayer><Name>clouds</Name><UserStyle><Title>Cloud Cover</Title><FeatureTypeStyle><Rule><RasterSymbolizer>
+    <ChannelSelection>
+      <GrayChannel>
+        <SourceChannelName>1</SourceChannelName>
+      </GrayChannel>
+    </ChannelSelection>
+    <InterpolationMethod>
+      <InterpolationType>bicubic</InterpolationType>
+      <NumNeighbors>16</NumNeighbors>
+    </InterpolationMethod>
+
+    <Opacity>0.6</Opacity>
+    <ColorMap>
+              <ColorMapEntry color="#ffffff" quantity="0.0"/>
+              <ColorMapEntry color="#ffffff" quantity="2.5"/>
+              <ColorMapEntry color="#ffffff" quantity="5.0"/>
+              <ColorMapEntry color="#ffffff" quantity="7.5"/>
+              <ColorMapEntry color="#ffffff" quantity="10.0"/>
+              <ColorMapEntry color="#ffffff" quantity="12.5"/>
+              <ColorMapEntry color="#ffffff" quantity="15.0"/>
+              <ColorMapEntry color="#fdfdfe" quantity="17.5"/>
+              <ColorMapEntry color="#fbfcfd" quantity="20.0"/>
+              <ColorMapEntry color="#f9fafc" quantity="22.5"/>
+              <ColorMapEntry color="#f7f9fb" quantity="25.0"/>
+              <ColorMapEntry color="#f5f8fa" quantity="27.5"/>
+              <ColorMapEntry color="#f3f6f9" quantity="30.0"/>
+              <ColorMapEntry color="#f1f5f8" quantity="32.5"/>
+              <ColorMapEntry color="#f0f4f8" quantity="35.0"/>
+              <ColorMapEntry color="#edf1f6" quantity="37.5"/>
+              <ColorMapEntry color="#eaeff4" quantity="40.0"/>
+              <ColorMapEntry color="#e7ecf2" quantity="42.5"/>
+              <ColorMapEntry color="#e4eaf0" quantity="45.0"/>
+              <ColorMapEntry color="#e1e7ee" quantity="47.5"/>
+              <ColorMapEntry color="#dee5ec" quantity="50.0"/>
+              <ColorMapEntry color="#dbe2ea" quantity="52.5"/>
+              <ColorMapEntry color="#d8e0e8" quantity="55.0"/>
+              <ColorMapEntry color="#d3dce4" quantity="57.5"/>
+              <ColorMapEntry color="#cfd8e1" quantity="60.0"/>
+              <ColorMapEntry color="#cad4de" quantity="62.5"/>
+              <ColorMapEntry color="#c6d0db" quantity="65.0"/>
+              <ColorMapEntry color="#c1ccd8" quantity="67.5"/>
+              <ColorMapEntry color="#bdc8d5" quantity="70.0"/>
+              <ColorMapEntry color="#b8c4d2" quantity="72.5"/>
+              <ColorMapEntry color="#b4c0cf" quantity="75.0"/>
+              <ColorMapEntry color="#acb9c9" quantity="77.5"/>
+              <ColorMapEntry color="#a5b2c3" quantity="80.0"/>
+              <ColorMapEntry color="#9eabbd" quantity="82.5"/>
+              <ColorMapEntry color="#97a5b7" quantity="85.0"/>
+              <ColorMapEntry color="#8f9eb1" quantity="87.5"/>
+              <ColorMapEntry color="#8897ab" quantity="90.0"/>
+              <ColorMapEntry color="#8190a5" quantity="92.5"/>
+              <ColorMapEntry color="#7a8aa0" quantity="95.0"/>
+              <ColorMapEntry color="#627289" quantity="97.5"/>
+              <ColorMapEntry color="#4a5b73" quantity="100.0"/>
+            </ColorMap>
+  </RasterSymbolizer></Rule></FeatureTypeStyle></UserStyle></NamedLayer>
+</StyledLayerDescriptor>

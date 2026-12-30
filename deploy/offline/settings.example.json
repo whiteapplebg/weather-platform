@@ -1,0 +1,5 @@
+{
+  "allow_history_download": true,
+  "street_tiles": "/tiles/{z}/{x}/{y}.png",
+  "search_url": "/geocode/"
+}

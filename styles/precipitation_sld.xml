@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld" xmlns:ogc="http://www.opengis.net/ogc">
+  <NamedLayer><Name>precipitation</Name><UserStyle><Title>Precipitation</Title><FeatureTypeStyle><Rule><RasterSymbolizer>
+    <ChannelSelection>
+      <GrayChannel>
+        <SourceChannelName>1</SourceChannelName>
+      </GrayChannel>
+    </ChannelSelection>
+    <InterpolationMethod>
+      <InterpolationType>bicubic</InterpolationType>
+      <NumNeighbors>16</NumNeighbors>
+    </InterpolationMethod>
+<Opacity>0.75</Opacity><ColorMap type="ramp">
+              <ColorMapEntry color="#ffffff" opacity="0" quantity="0" label="0 mm"/>
+              <ColorMapEntry color="#c9e8e5" opacity="0.45" quantity="0.1" label="0.1 mm"/>
+              <ColorMapEntry color="#85cfbf" opacity="0.75" quantity="1" label="1 mm"/>
+              <ColorMapEntry color="#38a990" opacity="1" quantity="5" label="5 mm"/>
+              <ColorMapEntry color="#2788af" opacity="1" quantity="10" label="10 mm"/>
+              <ColorMapEntry color="#31579e" opacity="1" quantity="25" label="25 mm"/>
+              <ColorMapEntry color="#61458c" opacity="1" quantity="50" label="50 mm"/>
+              <ColorMapEntry color="#782f61" opacity="1" quantity="100" label="100 mm"/>
+            </ColorMap></RasterSymbolizer></Rule></FeatureTypeStyle></UserStyle></NamedLayer>
+</StyledLayerDescriptor>

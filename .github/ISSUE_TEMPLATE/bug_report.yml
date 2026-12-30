@@ -1,0 +1,38 @@
+name: 问题反馈
+description: 报告地图、气象资料、更新或部署问题
+title: "[问题] "
+body:
+  - type: markdown
+    attributes:
+      value: 请删除内网地址、个人位置、令牌和私人路径。涉及敏感信息时请勿在公开问题中粘贴原始日志。
+  - type: dropdown
+    id: edition
+    attributes:
+      label: 运行版本
+      options:
+        - 联网版
+        - 内网版
+        - 历史样例
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 运行环境
+      description: 请注明发布版本或提交、操作系统、Python 和浏览器版本。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 涉及数据时请注明图层、起报时间、有效时间或卫星观测时间，以及时区。
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 预期结果与实际结果
+      description: 可附脱敏后的报错信息或截图。
+    validations:
+      required: true

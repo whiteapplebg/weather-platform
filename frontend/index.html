@@ -1,0 +1,1328 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <script>if(location.protocol==="file:")location.replace("http://127.0.0.1:8888/");</script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>天气地图 · 全球预报与卫星观测</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='20' fill='%2377edce'/%3E%3Cpath d='M6 19c7-1 9-11 15-11 7 0 5 8 0 8M8 24c7 0 11-5 17-5 7 0 7-8 3-8M13 29c5-1 8-5 13-5 5 0 4 8-2 7' fill='none' stroke='%23102c38' stroke-linecap='round' stroke-width='2.6'/%3E%3C/svg%3E">
+    <link rel="preload" href="/atlas/world.json" as="fetch" crossorigin>
+    <link rel="preload" href="/manifest.json" as="fetch" crossorigin>
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="leaflet/dist/leaflet.css" />
+
+    <link rel="stylesheet" href="weather-map.css">
+</head>
+<body>
+    <section class="overview" aria-label="数据概况">
+        <header class="header">
+            <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+                <circle cx="20" cy="20" r="20" fill="currentColor"/>
+                <path d="M6 19c7-1 9-11 15-11 7 0 5 8 0 8M8 24c7 0 11-5 17-5 7 0 7-8 3-8M13 29c5-1 8-5 13-5 5 0 4 8-2 7" fill="none" stroke="#102c38" stroke-linecap="round" stroke-width="2.6"/>
+            </svg>
+            <h1>天气地图</h1><span>GFS</span>
+            <div class="stale-banner" id="staleBanner" role="status"></div>
+        </header>
+        <div class="data-status" id="dataStatus">
+            <span class="status-dot offline" id="statusDot"></span>
+            <span id="statusText">正在读取本地清单</span>
+        </div>
+    </section>
+
+    <!-- 主容器 -->
+    <div class="main-container">
+        <div class="sidebar" role="group" aria-label="气象图层">
+
+
+            <button class="weather-item active" aria-pressed="true" onclick="selectLayer('wind', this)"><span>风场</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8h12a3 3 0 1 0-3-3 M3 12h15a3 3 0 1 1-3 3 M5 16h4"/></svg></button>
+
+            <button class="weather-item" onclick="selectLayer('temperature', this)"><span>温度</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0Z M12 9v8"/></svg></button>
+
+            <button class="weather-item" onclick="selectLayer('precipitation', this)"><span>降水</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a4 4 0 0 1 2-7 6 6 0 0 1 11 2 3 3 0 0 1 0 6H5 M7 16l-1 3 M12 16l-1 3 M17 16l-1 3"/></svg></button>
+
+            <button class="weather-item" onclick="selectLayer('pressure', this)"><span>气压</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16a9 9 0 1 1 18 0 M12 13l4-5 M4 16h3 M17 16h3"/></svg></button>
+
+            <button class="weather-item" onclick="selectLayer('humidity', this)"><span>湿度</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C10 6 5 10 5 14a7 7 0 0 0 14 0c0-4-5-8-7-12Z M9 15a3 3 0 0 0 3 3"/></svg></button>
+
+            <button class="weather-item" onclick="selectLayer('clouds', this)"><span>云量</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17a5 5 0 0 1-1-10 6 6 0 0 1 11 1 4.5 4.5 0 1 1 1 9Z"/></svg></button>
+            <button class="weather-item" onclick="selectLayer('satellite', this)"><span>卫星</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9l5-5 4 4-5 5z M11 16l5-5 4 4-5 5z M13 5l6 6 M3 16a5 5 0 0 1 5 5"/></svg></button>
+        </div>
+
+        <!-- 地图 -->
+        <div id="map"></div>
+        <button class="home-control" onclick="resetView()" aria-label="返回世界视图" title="返回世界视图"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg></button>
+    </div>
+
+    <!-- 信息弹窗 -->
+    <div class="info-popup" id="infoPopup" style="display: none;">
+        <div class="point-heading"><strong id="pointLocation"></strong>
+            <button aria-label="关闭点位读数" onclick="closePoint()">×</button>
+        </div>
+        <div class="info-item">
+            <div class="info-value" id="tempValue">--</div>
+            <div class="info-label">温度 (°C)</div>
+        </div>
+        <div class="info-item">
+            <div class="info-value" id="windValue">--</div>
+            <div class="info-label">风速 (m/s)</div>
+        </div>
+        <div class="info-item">
+            <div class="info-value" id="pressureValue">--</div>
+            <div class="info-label">气压 (hPa)</div>
+        </div>
+        <div class="info-item">
+            <div class="info-value" id="humidityValue">--</div>
+            <div class="info-label">湿度 (%)</div>
+        </div>
+        <div class="info-item">
+            <div class="info-value" id="precipitationValue">--</div>
+            <div class="info-label" id="rainWindow">累计降水 (mm)</div>
+        </div>
+        <div class="info-item">
+            <div class="info-value" id="cloudsValue">--</div>
+            <div class="info-label">云量 (%)</div>
+        </div>
+        <div class="info-item" id="onlinePoint" hidden>
+            <div class="info-value" id="liveTemperatureValue">--</div>
+            <div class="info-label">Open-Meteo 温度 (°C)</div>
+        </div>
+    </div>
+
+    <div class="map-tools">
+        <details id="placeSearch" name="map-menu">
+            <summary title="搜索地点（/）"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>搜索</summary>
+            <form role="search">
+                <input type="search" id="placeQuery" aria-label="搜索地名或输入纬度、经度" placeholder="城市、街道、小区、建筑或坐标" autocomplete="off" maxlength="100" enterkeyhint="search">
+                <button id="searchDetails" type="button" hidden>联网查街道、小区和建筑</button>
+                <div id="placeResults" aria-live="polite">正在读取本地地名库…</div>
+                <small id="searchSource">详细搜索会将关键词发送到 Photon · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></small>
+            </form>
+        </details>
+        <details id="historyMenu" name="map-menu">
+            <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v5h5M3 10a9 9 0 1 1 2 8M12 7v5l3 2"/></svg>历史预报</summary>
+            <form onsubmit="openHistory(event)">
+                <label>开始时间（北京）<input required type="datetime-local" step="3600" name="start"></label>
+                <label>结束时间（北京）<input required type="datetime-local" step="3600" name="end"></label>
+                <p class="history-help">按北京时间逐小时读取，含起止整点。缺失时将联网从 NOAA 下载 GFS 预报并保存在本机。单个时次请填相同时间。</p>
+                <button type="submit" id="historyLoad">加载历史预报</button>
+                <button type="button" id="historyLatest" onclick="backToLatest()">返回本机最新</button>
+                <button type="submit" id="historyDownload" hidden>下载并加载所选时段</button>
+                <button type="submit" id="historyExport" hidden>下载所选时段数据包 ZIP</button>
+                <button type="button" id="historyImport" hidden>选择历史 ZIP 并回放</button>
+                <output id="historyMessage" aria-live="polite"></output>
+                <button type="button" id="historyPlan" hidden>下载缺失时次清单</button>
+            </form>
+        </details>
+        <details id="updateMenu" name="map-menu" hidden>
+            <summary title="联网更新数据"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>更新</span></summary>
+            <div class="update-panel">
+                <strong id="updateSource"></strong>
+                <p id="updateHelp"></p>
+                <section id="autoPanel" hidden>
+                    <label><input type="checkbox" id="autoWeather"> 自动更新预报和卫星</label>
+                    <p>开启后服务器立即联网，每小时检查一次。请先确认公司允许访问气象数据源。</p>
+                    <button type="button" id="autoNow" hidden>立即检查更新</button>
+                    <output id="autoStatus" aria-live="polite"></output>
+                </section>
+                <progress id="updateProgress" aria-label="数据更新进度" hidden></progress>
+                <output id="updateMessage" aria-live="polite"></output>
+                <button type="button" id="startUpdate"></button>
+                <button type="button" id="transferPackage" hidden></button>
+                <input id="packageFile" type="file" accept=".zip" hidden>
+            </div>
+        </details>
+        <button id="streetSwitch" disabled type="button" aria-pressed="false" onclick="toggleStreetMap()" title="加载详细街道">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></svg>街道底图
+        </button>
+    </div>
+    <div class="timeline">
+        <div class="transport">
+            <button class="timeline-btn" aria-label="上一时次" onclick="prevTime()"><svg viewBox="0 0 24 24"><path d="M16 5l-7 7 7 7"/></svg></button>
+            <button class="timeline-btn" id="playButton" aria-label="播放时间轴" onclick="togglePlay()">
+                <svg viewBox="0 0 24 24"><path class="play-icon" d="M7 4.8v14.4c0 .8.9 1.3 1.6.9l11-7.2a1 1 0 0 0 0-1.8l-11-7.2C7.9 3.5 7 4 7 4.8Z"/><path class="pause-icon" d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+            </button>
+            <button class="timeline-btn" aria-label="下一时次" onclick="nextTime()"><svg viewBox="0 0 24 24"><path d="M8 5l7 7-7 7"/></svg></button>
+        </div>
+        <div class="timeline-info">
+            <div id="currentTime"></div>
+            <div id="targetClock">--</div>
+        </div>
+        <div class="timeline-track">
+            <input aria-label="地图时刻（北京时间）" type="range" class="timeline-slider" id="timeSlider" min="0" max="0" step="1" value="0" oninput="scheduleTimeUpdate()">
+            <div class="time-ticks" id="timeTicks"></div>
+        </div>
+    </div>
+
+    <!-- 数据范围警告（数据/时间不匹配时显示） -->
+    <div class="data-warning" id="dataWarning" style="display:none;"></div>
+
+    <!-- 颜色图例 -->
+    <div class="legend" id="legend">
+        <div class="legend-heading"><div class="legend-title" id="legendTitle"></div>
+            <div class="timeline-clock">北京时间 <span id="beijingClock">--:--:--</span></div>
+        </div>
+        <div class="legend-gradient" id="legendGradient"></div>
+        <div class="legend-labels" id="legendLabels"></div>
+    </div>
+
+    <!-- 加载提示 -->
+    <div class="loading" id="loading">加载中...</div>
+
+    <!-- Leaflet JS -->
+    <script src="leaflet/dist/leaflet.js"></script>
+    <script src="map-details.js"></script>
+
+    <script>
+        const SERVICE_URL = location.origin;
+        // 图例配置：颜色带与 SLD 文件保持一致
+        const LEGEND_CONFIG = {
+            'temperature': {
+                title: '温度 (°C)',
+                stops: [
+                    { pct: 0.00, color: '#4a326c', label: '-40' },
+                    { pct: 11.76, color: '#7151a3', label: '' },
+                    { pct: 23.53, color: '#4c60b3', label: '-20' },
+                    { pct: 35.29, color: '#2989c3', label: '-10' },
+                    { pct: 47.06, color: '#62d0e2', label: '0' },
+                    { pct: 58.82, color: '#37b895', label: '10' },
+                    { pct: 70.59, color: '#b7cb5a', label: '20' },
+                    { pct: 76.47, color: '#f6cb58', label: '' },
+                    { pct: 82.35, color: '#f69549', label: '30' },
+                    { pct: 88.24, color: '#e75949', label: '' },
+                    { pct: 100.00, color: '#972850', label: '45+' },
+                ]
+            },
+            'wind': {
+                title: '10 米风速 (m/s)',
+                stops: [
+                    { pct: 0.00, color: '#60658c', label: '0' },
+                    { pct: 10.00, color: '#467ba7', label: '3' },
+                    { pct: 20.00, color: '#398b99', label: '6' },
+                    { pct: 30.00, color: '#499969', label: '9' },
+                    { pct: 40.00, color: '#98a54d', label: '12' },
+                    { pct: 50.00, color: '#c8a250', label: '15' },
+                    { pct: 66.67, color: '#c77a4e', label: '20' },
+                    { pct: 83.33, color: '#a94a50', label: '25' },
+                    { pct: 100.00, color: '#965783', label: '30' }
+                ]
+            },
+            'precipitation': {
+                title: '降水 (mm)',
+                stops: [
+                    { pct: 0.00, color: 'rgba(255,255,255,0)', label: '0' },
+                    { pct: 14.29, color: 'rgba(201,232,229,0.45)', label: '0.1' },
+                    { pct: 28.57, color: 'rgba(133,207,191,0.75)', label: '1' },
+                    { pct: 42.86, color: '#38a990', label: '5' },
+                    { pct: 57.14, color: '#2788af', label: '10' },
+                    { pct: 71.43, color: '#31579e', label: '25' },
+                    { pct: 85.71, color: '#61458c', label: '50' },
+                    { pct: 100.00, color: '#782f61', label: '100+' }
+                ]
+            },
+            'pressure': {
+                title: '气压 (hPa)',
+                stops: [
+                    { pct: 0,   color: '#313695', label: '970' },
+                    { pct: 22,  color: '#4575b4', label: '990' },
+                    { pct: 39,  color: '#74add1', label: '1005' },
+                    { pct: 56,  color: '#fee090', label: '1020' },
+                    { pct: 72,  color: '#f46d43', label: '1035' },
+                    { pct: 100, color: '#a50026', label: '1060+' },
+                ]
+            },
+            'humidity': {
+                title: '相对湿度 (%)',
+                stops: [
+                    { pct: 0.00, color: '#b57043', label: '0' },
+                    { pct: 25.00, color: '#e5b66b', label: '' },
+                    { pct: 50.00, color: '#b6d4ac', label: '50' },
+                    { pct: 75.00, color: '#349fa6', label: '75' },
+                    { pct: 90.00, color: '#2a74ab', label: '' },
+                    { pct: 100.00, color: '#454690', label: '100' },
+                ]
+            },
+            'clouds': {
+                title: '云量 (%)',
+                stops: [
+                    { pct: 0,   color: '#ffffff', label: '晴 0' },
+                    { pct: 15,  color: '#ffffff', label: '' },
+                    { pct: 35,  color: '#f0f4f8', label: '35' },
+                    { pct: 55,  color: '#d8e0e8', label: '55' },
+                    { pct: 75,  color: '#b4c0cf', label: '75' },
+                    { pct: 95,  color: '#7a8aa0', label: '' },
+                    { pct: 100, color: '#4a5b73', label: '阴 100' },
+                ]
+            },
+        };
+
+        // 当前选中的气象变量
+        let currentLayer = 'wind';
+
+        // 当前时间（小时）
+        let currentHour = null;
+        let playTimer = null;
+        const playbackInterval = 680;
+        let timelineSource = '实时';
+
+        // 地图实例
+        let map;
+
+        // 当前叠加的图层
+        let overlayLayer;
+        let windCanvas;
+        let windAnimation;
+        let windGrid;
+        let windRequestVersion = 0;
+        let windParticles = [];
+
+
+        function forecastParams() {
+            if (!dataManifest?.latest_cycle) return null;
+            const check = isHourAvailable(currentHour);
+            return check.ok ? new URLSearchParams({
+                cycle: dataManifest.latest_cycle.key, hour: check.forecast_hour
+            }).toString() : null;
+        }
+
+        function selectedTimelineDate() {
+            const date = new Date();
+            date.setHours(date.getHours() + currentHour, 0, 0, 0);
+            return date;
+        }
+
+        // ============================================
+        // 初始化地图
+        // ============================================
+
+        function initMap() {
+            console.log('Initializing map...');
+
+            // 创建地图
+            map = L.map('map', {
+                center: [34, 111],
+                zoom: 4,
+                minZoom: 2,
+                maxZoom: 18,
+                worldCopyJump: false,
+                maxBounds: [[-85, -180], [85, 180]],
+                maxBoundsViscosity: 0.8,
+                zoomSnap: 1,
+                zoomDelta: 1,
+                wheelDebounceTime: 30,
+                wheelPxPerZoomLevel: 120,
+                fadeAnimation: false,
+                zoomAnimation: true,
+                markerZoomAnimation: true,
+                inertia: true,
+                zoomControl: false,
+                attributionControl: false
+            });
+
+            // Windy 风格控件：缩放按钮 + 比例尺
+            L.control.zoom({ position: 'topright', zoomInTitle: '放大', zoomOutTitle: '缩小' }).addTo(map);
+            L.control.scale({ position: 'bottomleft', metric: true, imperial: false, maxWidth: 120 }).addTo(map);
+            // 右下角归属
+            L.control.attribution({ position: 'bottomright', prefix: 'NOAA GFS · Natural Earth' }).addTo(map);
+
+            // 自定义底图 pane：放在 tilePane 下面，确保不遮挡数据
+            map.createPane('basemap');
+            map.getPane('basemap').style.zIndex = 150;   // tilePane=200, overlayPane=400
+            map.getPane('basemap').style.pointerEvents = 'none';
+
+            const relief = map.createPane('terrainRelief');
+            relief.style.zIndex = 365;
+            relief.style.mixBlendMode = 'multiply';
+            relief.style.pointerEvents = 'none';
+            L.tileLayer(SERVICE_URL + '/atlas/relief/{z}/{x}/{y}.webp', {
+                pane: 'terrainRelief', maxNativeZoom: 3, maxZoom: 18, noWrap: true,
+                bounds: [[-85,-179.999999],[85,179.999999]], opacity: 0.68
+            }).addTo(map);
+
+            windCanvas = document.createElement('canvas');
+            windCanvas.id = 'windCanvas';
+            document.getElementById('map').appendChild(windCanvas);
+            map.on('movestart zoomstart',()=>{cancelPlaybackQueue();finishBlend();clearPrepared();stopWindParticles();});
+            map.on('moveend resize',warmViewport);
+            map.on('moveend resize', () => {
+                if (currentLayer !== 'satellite') startWindParticles();
+            });
+
+            console.log('Map created');
+
+            // 使用项目内置世界边界，内部部署不依赖外网地图瓦片。
+            loadWorldBaseLayer();
+            installRoads();
+
+            console.log('Base layer added');
+
+
+
+            // 点击地图显示信息
+            map.on('click', e=>{
+                if(pointMarker && map.latLngToContainerPoint(pointMarker.getLatLng())
+                    .distanceTo(map.latLngToContainerPoint(e.latlng))<=14) {
+                    closePoint();
+                } else onMapClick(e);
+            });
+
+            // 加载完成检测
+            updateServiceStatus();
+
+            console.log('Init complete');
+        }
+
+        let baseMapsLoaded = false;
+
+        async function loadWorldBaseLayer() {
+            try {
+                const response = await fetch(SERVICE_URL + '/atlas/world.json');
+                if (!response.ok) throw new Error('底图请求失败 ' + response.status);
+                const atlas = await response.json();
+                setSearchPlaces(atlas.labels);
+                const geometry = (shape, style, pane = 'basemap') => L.geoJSON(shape, {
+                    pane, interactive: false, smoothFactor: 1,
+                    style: { fillOpacity: 1, ...style }
+                });
+                const land = L.GeoJSON.coordsToLatLngs(atlas.land.coordinates, 2);
+                L.polygon(land, {className:'atlas-land',stroke:false,fillOpacity:1,interactive:false,
+                    pane:'basemap'}).addTo(map);
+                geometry(atlas.lakes, {className: 'atlas-lake', stroke: false}).addTo(map);
+                const lines = map.createPane('geographicLines');
+                lines.style.zIndex = 405;
+                lines.style.pointerEvents = 'none';
+                // Reuse coastline coordinates, keeping closed rings for line clipping.
+                L.polyline(land.flat(), {className:'coast-stroke',interactive:false,weight:0.9,
+                    pane:'geographicLines'}).addTo(map);
+                const borders = geometry(atlas.borders, {className:'country-stroke',fill:false,weight:0.7}, 'geographicLines');
+                const pane = map.createPane('atlasLabels');
+                pane.style.zIndex = 430;
+                pane.style.pointerEvents = 'none';
+                const markers = L.layerGroup().addTo(map);
+                const measure = document.createElement('canvas').getContext('2d');
+                measure.font = '600 12px system-ui, sans-serif';
+                const controls = document.querySelectorAll('.overview,.map-tools,.sidebar,.home-control,.leaflet-control-zoom,.timeline,.legend');
+                // Keep the atlas population order within each group.
+                const cityFirst = [...atlas.labels].sort((a,b)=>b[4]-a[4]);
+                const countryFirst = [...atlas.labels].sort((a,b)=>a[3]-b[3]);
+
+                function redrawLabels() {
+                    const zoom = map.getZoom();
+                    if (zoom >= 3) borders.addTo(map);
+                    else borders.remove();
+                    markers.clearLayers(); cityNodes=[];
+                    if(streetDetail())return;
+                    const size = map.getSize();
+                    const panels = Array.from(controls, el=>el.getBoundingClientRect());
+                    const boxes = [];
+                    for (const [name, lat, lon, minZoom, city] of (zoom>=4 ? cityFirst : countryFirst)) {
+                        if (zoom < minZoom || (!city && zoom > 5)) continue;
+                        const {x, y} = map.latLngToContainerPoint([lat, lon]);
+                        if (x < 0 || y < 0 || x >= size.x || y >= size.y) continue;
+                        const width = Math.ceil(measure.measureText(name).width) + 8;
+                        const gap = zoom < 4 ? 26 : 18;
+                        const left = x-width/2-gap, right = x+width/2+gap;
+                        if (left+gap < 0 || right-gap > size.x || y < 14 || y > size.y-32) continue;
+                        if (panels.some(p=>x+width/2+5>p.left && x-width/2-5<p.right && y+26>p.top && y-14<p.bottom)) continue;
+                        if (boxes.some(box => left < box.right && right > box.left && Math.abs(y-box.y) < 42)) continue;
+                        boxes.push({left, right, y});
+                        const label = document.createElement('span');
+                        label.textContent = name;
+                        if(city && Math.abs(lat)<=85) {
+                            const el=document.createElement('small');
+                            el.className='city-temperature';label.append(el);cityNodes.push({el,lat,lon});
+                        }
+                        const icon = L.divIcon({className: 'atlas-label ' + (city ? 'city' : 'country'),
+                            html: label, iconSize: [width,20], iconAnchor: [width/2,10]});
+                        L.marker([lat,lon], {icon, pane:'atlasLabels', interactive:false, keyboard:false}).addTo(markers);
+                    }
+                    offsetPointLabel();
+                    refreshCityTemperatures();
+                }
+                redrawLabels();
+                map.on('moveend resize streetchange', redrawLabels);
+                baseMapsLoaded = true;
+            } catch (error) {
+                setSearchPlaces([]);
+                console.error('本地世界底图加载失败', error);
+            }
+        }
+
+        // ============================================
+        // 显示当前数据来源与起报时刻
+        // ============================================
+
+        function updateServiceStatus() {
+            const sat = currentLayer==='satellite';
+            const cycle = dataManifest?.latest_cycle;
+            const available = sat ? satellite.frames.length : cycle;
+            document.getElementById('statusDot').className='status-dot '+(available?'online':'offline');
+            document.getElementById('statusText').textContent=sat ? (dayNightSatellite()?'EUMETSAT · 多星昼夜合成':globalSatellite()?'NOAA CPC · 多星红外观测':'JMA / NASA GIBS · 卫星观测') :
+                cycle ? bj(cycle.init_utc)+' 起报 · 北京时间' : '待导入 GFS 批次';
+            document.querySelector('.header>span').textContent=sat?(dayNightSatellite()?'昼夜':globalSatellite()?'IR':'AHI'):'GFS';
+            if(offlineMode){
+                const sample=sat?satellite.sample:dataManifest?.sample;
+                document.querySelector('.header>span').textContent=sample?'内网 · 样例':'内网 · '+(sat?'卫星':'GFS');
+            }
+        }
+
+        let nextForecastLayer=null, warmTimer, warmGeneration=0;
+        const preparedLayers=new Map();
+        const forecastFields=['temperature','precipitation','pressure','humidity','clouds','wind_speed'];
+        function clearPrepared() {
+            clearTimeout(warmTimer);warmGeneration++;
+            for(const layer of preparedLayers.values()){
+                if(layer!==overlayLayer && layer!==nextForecastLayer)layer.remove();
+            }
+            preparedLayers.clear();
+            for(const layer of [overlayLayer,nextForecastLayer]){
+                if(layer?.cacheKey)preparedLayers.set(layer.cacheKey,layer);
+            }
+        }
+        function tileLayerFor(frame,field,revision=dataManifest?.generated_at || 'archive') {
+            const key=[revision,frame,field].join('|');
+            let layer=preparedLayers.get(key);
+            if(layer)return layer;
+            layer=new ForecastTiles({opacity:0,noWrap:true,keepBuffer:1,updateWhenZooming:false,
+                bounds:[[-85,-179.999999],[85,179.999999]],maxNativeZoom:7,maxZoom:18});
+            layer.frame=frame;layer.cacheKey=key;
+            layer._url=SERVICE_URL+'/forecast-tile?'+frame+'&field='+field;
+            layer.on('tileunload',({tile})=>tile.controller?.abort());
+            preparedLayers.set(key,layer);
+            layer.addTo(map);
+            return layer;
+        }
+        let sliderPaint=0;
+        function scheduleTimeUpdate() {
+            stopPlayback();
+            cancelAnimationFrame(sliderPaint);
+            sliderPaint=requestAnimationFrame(updateTime);
+        }
+        function warmViewport() {
+            clearTimeout(warmTimer);
+            if(playTimer){queuePlayback();return;}
+            const generation=++warmGeneration;
+            const frame=forecastParams();
+            if(!frame || currentLayer==='satellite' || document.hidden)return;
+            let index=0;
+            function advance() {
+                if(generation!==warmGeneration || document.hidden || nextForecastLayer)return;
+                if(overlayLayer?.isLoading?.()){overlayLayer.once('load',advance);return;}
+                if(index===0 && overlayLayer instanceof ForecastTiles)overlayLayer.preview();
+                if(index===forecastFields.length){
+                    const slider=document.getElementById('timeSlider');
+                    const nextIndex=Number(slider.value)+1;
+                    const archived=historyFrames[nextIndex];
+                    const cycle=archived?.cycle || dataManifest?.latest_cycle?.key;
+                    const hour=historyFrames.length?archived?.hour:dataManifest?.latest_cycle?.available_hours?.[nextIndex];
+                    if(cycle && hour!=null){
+                        const nextFrame=new URLSearchParams({cycle,hour}).toString();
+                        tileLayerFor(nextFrame,currentLayer==='wind'?'wind_speed':currentLayer);
+                    }
+                    const last=satellite.frames.at(-1);
+                    if(last)decodeSatellite(last).catch(()=>{});
+                    return;
+                }
+                const layer=tileLayerFor(frame,forecastFields[index++]);
+                const more=()=>{if(generation===warmGeneration)warmTimer=setTimeout(advance,16);};
+                if(layer.isLoading())layer.once('load',more);else more();
+            }
+            warmTimer=setTimeout(advance,220);
+        }
+        function hideOrRemoveOverlay() {
+            if(!overlayLayer)return;
+            if(preparedLayers.get(overlayLayer.cacheKey)===overlayLayer)overlayLayer.setOpacity(0);
+            else overlayLayer.remove();
+        }
+        function discardPendingForecast() {
+            if(nextForecastLayer && nextForecastLayer!==overlayLayer){
+                preparedLayers.delete(nextForecastLayer.cacheKey);
+                nextForecastLayer.remove();
+            }
+            nextForecastLayer=null;
+        }
+        async function decodeForecastTile(img, layer) {
+            try {
+                await img.ready;
+            } catch (error) {
+                // Rapid frame changes can briefly exhaust local connections.
+                // Retry only the failed visible tiles, never a superseded frame.
+                for (const delay of [120, 350, 800]) {
+                    await new Promise(resolve=>setTimeout(resolve,delay));
+                    if (nextForecastLayer!==layer || !img.isConnected) return;
+                    img.ready=img.retry();
+                    try {
+                        await img.ready;
+                        img.classList.add('leaflet-tile-loaded');
+                        return;
+                    } catch (err) {error=err;}
+                }
+                throw error;
+            }
+        }
+        // Cross-fade decoded frames only. Point values always refer to a real frame.
+        let blend=null;
+        function finishBlend(){
+            if(!blend)return;
+            const {previous,incoming,outgoing,top}=blend;
+            blend=null;
+            incoming.cancel();outgoing.cancel();
+            top.style.mixBlendMode='';
+            previous.remove();
+        }
+        function swapOverlay(next){
+            finishBlend();
+            const previous=overlayLayer;
+            if(previous===next)return;
+            const node=layer=>layer.getContainer?.() || layer.getElement?.();
+            if(playTimer && previous && node(previous)?.isConnected &&
+                !matchMedia('(prefers-reduced-motion: reduce)').matches){
+                const from=node(previous),to=node(next);
+                const duration=playbackInterval*.94;
+                // Sum premultiplied opacity inside the Leaflet pane so the base
+                // map does not brighten through the middle of every transition.
+                const top=from.compareDocumentPosition(to)&Node.DOCUMENT_POSITION_FOLLOWING ? to : from;
+                top.style.mixBlendMode='plus-lighter';
+                const outgoing=from.animate([{opacity:getComputedStyle(from).opacity},{opacity:0}],duration);
+                const incoming=to.animate([{opacity:0},{opacity:getComputedStyle(to).opacity}],duration);
+                blend={previous,incoming,outgoing,top,duration,started:performance.now()};
+                incoming.onfinish=()=>{if(blend?.incoming===incoming)finishBlend();};
+            }else hideOrRemoveOverlay();
+            overlayLayer=next;
+        }
+        function renderForecast() {
+            const frame=forecastParams();
+            if(!frame)return;
+            const field=currentLayer==='wind'?'wind_speed':currentLayer;
+            const key=[dataManifest?.generated_at || 'archive',frame,field].join('|');
+            if(nextForecastLayer && nextForecastLayer.cacheKey!==key)discardPendingForecast();
+            if(overlayLayer?.cacheKey===key){preparedLayers.set(key,overlayLayer);updateLegend();warmViewport();startWindParticles();return;}
+            clearTimeout(warmTimer);warmGeneration++;
+            for(const [k,layer] of preparedLayers) {
+                if(layer.frame!==frame || !k.startsWith((dataManifest?.generated_at || 'archive')+'|')){
+                    preparedLayers.delete(k);
+                    if(layer!==overlayLayer)layer.remove();
+                }
+            }
+            const next=tileLayerFor(frame,field);
+            nextForecastLayer=next;
+            const commit=async()=>{
+                try {
+                    const images=Object.values(next._tiles).filter(t=>t.current).map(t=>t.el);
+                    await Promise.all(images.map(img=>decodeForecastTile(img,next)));
+                } catch {
+                    if(nextForecastLayer===next){
+                        discardPendingForecast();
+                        stopPlayback();
+                        const warning=document.getElementById('dataWarning');
+                        warning.textContent=overlayLayer?'加载失败，仍显示上一帧，请重新选择。':'该预报图层加载失败，请重新选择。';warning.style.display='block';
+                    }
+                    return;
+                }
+                if(nextForecastLayer!==next || currentLayer==='satellite')return;
+                if(next.isLoading()){next.once('load',commit);return;}
+                next.setOpacity(({wind_speed:.86,temperature:.88,humidity:.86,clouds:.6})[field] ?? .7);
+                swapOverlay(next);
+                nextForecastLayer=null;
+                document.body.classList.remove('satellite-view','day-night-satellite');
+                map.getContainer().classList.toggle('wind-map',currentLayer==='wind');
+                updateLegend();startWindParticles();warmViewport();
+            };
+            if(next.isLoading())next.once('load',commit);else commit();
+            if(!playTimer)startWindParticles();
+        }
+
+        // ============================================
+        // 更新图例
+        // ============================================
+
+        function updateLegend() {
+            const config = LEGEND_CONFIG[currentLayer];
+            document.getElementById('legendTitle').textContent = currentLayer==='precipitation'?rainWindow():config.title;
+            // 用 stops 构造 CSS 渐变与标签
+            const gradient = config.stops
+                .map(s => `${s.color} ${s.pct}%`)
+                .join(', ');
+            const gradientEl = document.getElementById('legendGradient');
+            gradientEl.style.background = `linear-gradient(to right, ${gradient})`;
+
+            document.getElementById('legend').classList.toggle('rain-legend',currentLayer==='precipitation');
+            const labelsEl = document.getElementById('legendLabels');
+            labelsEl.innerHTML = '';
+            config.stops.forEach(s => {
+                if (!s.label) return;
+                const span = document.createElement('span');
+                span.textContent = s.label;
+                span.style.left = s.pct + '%';
+                labelsEl.appendChild(span);
+            });
+        }
+
+        // ============================================
+        // 选择气象变量图层
+        // ============================================
+
+        function selectLayer(layerName, element) {
+            stopPlayback();
+            cancelPendingSatellite();
+            discardPendingForecast();
+            currentLayer = layerName;
+            if(layerName!=='satellite') document.getElementById('rainWindow').textContent=rainWindow();
+            updateServiceStatus();
+            if(layerName==='satellite'){clearTimeout(warmTimer);warmGeneration++;}
+            const slider=document.getElementById('timeSlider');
+            slider.disabled=false;
+            configureForecastSlider();
+
+            // 更新激活状态
+            document.querySelectorAll('.weather-item').forEach(item => {
+                item.classList.remove('active');
+                item.setAttribute('aria-pressed','false');
+            });
+            element.classList.add('active');
+            element.setAttribute('aria-pressed','true');
+
+            if (layerName === 'satellite') {
+                selectedSatellite='';
+                satelliteView();
+            }
+            else updateTime();
+        }
+
+        let windController, windView, lastWindFrame, windKey='';
+        const trailColors = ['#a8d8e5', '#c9e9ee', '#e2f4f4', '#fffbed'];
+
+        function windArea(){
+            const bounds = map.getBounds();
+            return {
+                west: Math.max(-180, bounds.getWest()), east: Math.min(180, bounds.getEast()),
+                south: Math.max(-85, bounds.getSouth()), north: Math.min(85, bounds.getNorth())
+            };
+        }
+        async function loadWindGrid(frame,area,signal){
+            const response=await fetch(SERVICE_URL+'/forecast-wind?'+frame+'&'+new URLSearchParams(area),{signal});
+            if(!response.ok)throw Error('风场请求失败 '+response.status);
+            return response.json();
+        }
+        let readyWind=null;
+        async function startWindParticles() {
+            const frame = forecastParams();
+            if (!frame || document.hidden || currentLayer==='satellite') return;
+            const area=windArea();
+            if (area.east <= area.west || area.north <= area.south) return;
+            const key=frame+'|'+JSON.stringify(area)+'|'+map.getSize().toString()+'|'+(dataManifest?.generated_at||'');
+            if(key===windKey)return;
+            const keep=playTimer && windView && windGrid;
+            if(keep){windController?.abort();windRequestVersion++;}
+            else stopWindParticles();
+            windKey=key;
+            const version=windRequestVersion;
+            windController = new AbortController();
+            try {
+                const grid=readyWind?.frame===frame ? readyWind.grid :
+                    await loadWindGrid(frame,area,windController.signal);
+                if (version !== windRequestVersion) return;
+                if (!grid.available) {stopWindParticles();return;}
+                if(keep && grid.width===windGrid.width && grid.height===windGrid.height){
+                    if(blend)blend.wind=windGrid;
+                    windGrid=grid;
+                    return;
+                }
+                if(keep)cancelAnimationFrame(windAnimation);
+                windGrid = grid;
+                const {x: width, y: height} = map.getSize();
+                const ratio = Math.min(window.devicePixelRatio || 1, 2);
+                windCanvas.style.width = width + 'px';
+                windCanvas.style.height = height + 'px';
+                windCanvas.width = Math.round(width * ratio);
+                windCanvas.height = Math.round(height * ratio);
+                const ctx = windCanvas.getContext('2d');
+                ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+                ctx.lineCap = 'round';
+                // Mercator is conformal. Store the screen-to-grid axes once per view.
+                const columns = Float32Array.from({length: width}, (_, x) =>
+                    (map.containerPointToLatLng([x,0]).lng-grid.west)/(grid.east-grid.west)*grid.width-0.5);
+                const rows = Float32Array.from({length: height}, (_, y) =>
+                    (grid.north-map.containerPointToLatLng([0,y]).lat)/(grid.north-grid.south)*grid.height-0.5);
+                windView = {width, height, columns, rows};
+                const count = Math.min(3800, Math.max(350, Math.round(width*height/490)));
+                windParticles = Array.from({length: count}, () => seedWindParticle({}));
+                lastWindFrame = performance.now() - 16;
+                windAnimation = requestAnimationFrame(animateWindParticles);
+            } catch (error) {
+                if(version===windRequestVersion)stopWindParticles();
+                if (error.name !== 'AbortError') console.error(error);
+            }
+        }
+
+        function stopWindParticles() {
+            windKey='';windRequestVersion++;
+            windController?.abort();
+            cancelAnimationFrame(windAnimation);
+            windAnimation = null;
+            windGrid = windView = null;
+            windParticles = [];
+            if (windCanvas) windCanvas.getContext('2d').clearRect(0, 0, windCanvas.width, windCanvas.height);
+        }
+
+        function seedWindParticle(p) {
+            p.x = Math.random() * windView.width;
+            p.y = Math.random() * windView.height;
+            p.life = 0.4 + Math.random() * 3.0;
+            return p;
+        }
+
+        function interpolateWind(values, x, y) {
+            const x0 = Math.floor(x), y0 = Math.floor(y);
+            const x1 = Math.min(windGrid.width-1, x0+1), y1 = Math.min(windGrid.height-1, y0+1);
+            const a = values[y0][x0], b = values[y0][x1], c = values[y1][x0], d = values[y1][x1];
+            if (a == null || b == null || c == null || d == null) return NaN;
+            const fx = x-x0, fy = y-y0;
+            return (a*(1-fx)+b*fx)*(1-fy) + (c*(1-fx)+d*fx)*fy;
+        }
+
+        function animateWindParticles(now) {
+            if (!windView || currentLayer === 'satellite') return;
+            const dt = Math.min(0.05, (now-lastWindFrame)/1000);
+            lastWindFrame = now;
+            const ctx = windCanvas.getContext('2d');
+            ctx.globalCompositeOperation = 'destination-out';
+            ctx.fillStyle = 'rgba(0,0,0,' + (1-Math.exp(-dt*4.3)) + ')';
+            ctx.fillRect(0, 0, windView.width, windView.height);
+            ctx.globalCompositeOperation = 'source-over';
+            const paths = trailColors.map(() => new Path2D());
+            const prior=blend?.wind;
+            const progress=prior ? Math.max(0,Math.min(1,(now-blend.started)/blend.duration)) : 1;
+            for (const p of windParticles) {
+                const gx = windView.columns[Math.floor(p.x)], gy = windView.rows[Math.floor(p.y)];
+                p.life -= dt;
+                if (!(gx >= -0.5 && gx < windGrid.width-0.5 && gy >= -0.5 && gy < windGrid.height-0.5) || p.life <= 0) {
+                    seedWindParticle(p);
+                    continue;
+                }
+                const x = Math.min(windGrid.width-1, Math.max(0,gx));
+                const y = Math.min(windGrid.height-1, Math.max(0,gy));
+                let u = interpolateWind(windGrid.u,x,y), v = interpolateWind(windGrid.v,x,y);
+                if(prior && progress<1){
+                    u=u*progress+interpolateWind(prior.u,x,y)*(1-progress);
+                    v=v*progress+interpolateWind(prior.v,x,y)*(1-progress);
+                }
+                const speed = Math.hypot(u,v);
+                if (!Number.isFinite(speed)) { seedWindParticle(p); continue; }
+                // Visual time scale: preserve direction and keep fast winds legible at every zoom.
+                const step = dt*9/(1+speed/24);
+                const path = paths[Math.min(3, Math.floor(speed/5))];
+                path.moveTo(p.x, p.y);
+                p.x += u*step;
+                p.y -= v*step;
+                path.lineTo(p.x, p.y);
+            }
+            paths.forEach((path, i) => {
+                ctx.lineWidth = 0.75 + i*0.14;
+                ctx.strokeStyle = trailColors[i];
+                ctx.stroke(path);
+            });
+            windAnimation = requestAnimationFrame(animateWindParticles);
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (!map || currentLayer === 'satellite') return;
+            if (document.hidden) stopWindParticles();
+            else startWindParticles();
+        });
+
+        // ============================================
+        // 地图点击事件
+        // ============================================
+
+        let pointRequest;
+        let lastPoint, pointMarker;
+        function offsetPointLabel(){
+            const target=pointMarker && map.latLngToContainerPoint(pointMarker.getLatLng());
+            for(const {el,lat,lon} of cityNodes){
+                const nearby=target && target.distanceTo(map.latLngToContainerPoint([lat,lon]))<30;
+                el.parentElement.classList.toggle('above-pin',!!nearby);
+            }
+        }
+        function closePoint() {
+            pointRequest?.abort();
+            pointMarker?.remove();
+            pointMarker=null;
+            offsetPointLabel();
+            lastPoint=null;
+            document.getElementById('infoPopup').style.display='none';
+        }
+        async function onMapClick(e,refresh=false) {
+            if (currentLayer === 'satellite') return;
+            lastPoint = e;
+            pointRequest?.abort();
+            const request = pointRequest = new AbortController();
+            const coords = new URLSearchParams({lat: e.latlng.lat, lon: e.latlng.lng});
+            const fields = {temperature:'tempValue', wind_speed:'windValue', pressure:'pressureValue',
+                humidity:'humidityValue', precipitation:'precipitationValue', clouds:'cloudsValue'};
+            const display = (id, value) => {
+                if (!request.signal.aborted) document.getElementById(id).textContent =
+                    Number.isFinite(value) ? value.toFixed(1) : '--';
+            };
+            document.getElementById('infoPopup').style.display = 'grid';
+            document.getElementById('pointLocation').textContent =
+                Math.abs(e.latlng.lat).toFixed(2)+(e.latlng.lat<0?'°S':'°N')+'  ·  '+
+                Math.abs(e.latlng.lng).toFixed(2)+(e.latlng.lng<0?'°W':'°E');
+            if (!pointMarker) {
+                pointMarker = L.marker(e.latlng, {
+                    icon:L.divIcon({className:'point-pin',iconSize:[14,14]}),
+                    interactive:false,keyboard:false
+                }).addTo(map);
+            } else pointMarker.setLatLng(e.latlng);
+            if(!refresh)offsetPointLabel();
+            if (!refresh) for (const id of [...Object.values(fields), 'liveTemperatureValue']) display(id, null);
+            const frame = forecastParams();
+            async function read(url) {
+                const res = await fetch(url, {signal: request.signal});
+                if (!res.ok) throw new Error('数据不可用');
+                return res.json();
+            }
+            if (frame) read(SERVICE_URL + '/forecast-point?' + frame + '&' + coords)
+                .then(data => Object.entries(fields).forEach(([name,id]) => display(id,data[name])))
+                .catch(() => Object.values(fields).forEach(id=>display(id,null)));
+            document.getElementById('rainWindow').textContent=frame?rainWindow():'逐时降水 (mm)';
+            if (!onlinePoints) return;
+            const time = (frame ? new Date(Date.parse(dataManifest.latest_cycle.init_utc) +
+                Number(new URLSearchParams(frame).get('hour')) * 3600000) : selectedTimelineDate()).toISOString();
+            read(SERVICE_URL + '/timeline-weather?' + coords + '&time=' + encodeURIComponent(time))
+                .then(({current, source}) => {
+                    display('liveTemperatureValue', current?.temperature_2m);
+                    if (!frame && !request.signal.aborted && current) {
+                        display('windValue', current.wind_speed_10m);
+                        display('humidityValue', current.relative_humidity_2m);
+                        display('pressureValue', current.surface_pressure);
+                        display('precipitationValue', current.precipitation);
+                        document.getElementById('currentTime').textContent = formatTimelineLabel() + ' · Open-Meteo';
+                    }
+                }).catch(() => display('liveTemperatureValue',null));
+        }
+
+        // ============================================
+        // 时间轴控制
+        // ============================================
+
+        // 数据清单：描述当前可用的预报时次
+        let dataManifest = null;
+        let satellite = {frames:[]}, selectedSatellite = '', onlinePoints = false;
+        let pendingSatellite = null;
+        function dayNightSatellite() { return satellite.product==='EUMETSAT_GeoRing_DayNight'; }
+        function globalSatellite() { return satellite.product==='NOAA_CPC_Merged_IR'; }
+        const satelliteImages=new Map();
+        function decodeSatellite(frame) {
+            const url=SERVICE_URL+'/satellite/'+frame.file;
+            if(satelliteImages.has(url))return satelliteImages.get(url);
+            const img=new Image();img.src=url;
+            const decoded=img.decode().then(()=>img).catch(error=>{
+                if(satelliteImages.get(url)===decoded)satelliteImages.delete(url);
+                throw error;
+            });
+            satelliteImages.set(url,decoded);
+            if(satelliteImages.size>2)satelliteImages.delete(satelliteImages.keys().next().value);
+            return decoded;
+        }
+        function cancelPendingSatellite() { pendingSatellite=null; }
+        const beijingDate = new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',
+            day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
+        const bj = t => beijingDate.format(new Date(t));
+        function rainWindow() {
+            const check = isHourAvailable(currentHour);
+            const range = dataManifest?.precipitation_intervals?.[check.forecast_hour];
+            if (!range) return '累计降水 (mm) · 时段未知';
+            const [from,to] = range.map(bj);
+            const end = from.slice(0,10)===to.slice(0,10) ? to.slice(11) : to.slice(5);
+            return '累计降水 (mm) · '+from.slice(5)+' – '+end;
+        }
+        async function readSatellite() {
+            try {
+                const r = await fetch(SERVICE_URL+'/satellite/index.json',{cache:'no-store'});
+                if (r.ok) {
+                    const next = await r.json();
+                    if (next.frames?.length) {
+                        satellite = next;
+                        return true;
+                    }
+                }
+            } catch (e) { console.warn('卫星清单不可用'); }
+        }
+        function satelliteView() {
+            stopWindParticles();
+            closePoint();
+            document.getElementById('staleBanner').style.display='none';
+            hideDataWarning();
+            const frames=satellite.frames, slider=document.getElementById('timeSlider');
+            slider.min=0; slider.max=Math.max(0,frames.length-1); slider.disabled=frames.length<2;
+            const index=frames.findIndex(f=>f.time===selectedSatellite);
+            slider.value=index<0?frames.length-1:index;
+            const frame=frames[Number(slider.value)];
+            cancelPendingSatellite();
+            const previousImage = overlayLayer instanceof L.ImageOverlay;
+            if (overlayLayer && !frame) {
+                overlayLayer.remove();
+                overlayLayer=null;
+            }
+            document.getElementById('currentTime').textContent='卫星观测 · 北京时间';
+            drawTimeline();
+            const clock=document.getElementById('targetClock');
+            if (!previousImage || !frame) clock.textContent=frame?'正在加载观测影像':'暂无本地观测';
+            const legendText=dayNightSatellite()?'昼夜合成 · 日间自然色 / 夜间红外':globalSatellite()?'多星红外 · 60°S–60°N · 越亮越冷':'亚太 · Himawari / AHI 红外（10.3 μm）';
+            if (!frame) {document.getElementById('dataWarning').textContent='尚未导入卫星影像';document.getElementById('dataWarning').style.display='block';return;}
+            selectedSatellite=frame.time;
+            const request={};pendingSatellite=request;
+            decodeSatellite(frame).then(img=>{
+                if(pendingSatellite!==request)return;
+                if(overlayLayer?.getElement?.()!==img){
+                    const image=L.imageOverlay(img,satellite.bounds).addTo(map);
+                    swapOverlay(image);
+                }
+                document.getElementById('legend').classList.remove('rain-legend');
+                document.body.classList.add('satellite-view');
+                document.body.classList.toggle('day-night-satellite',dayNightSatellite());
+                document.getElementById('legendTitle').textContent=legendText;
+                pendingSatellite=null;clock.textContent=bj(frame.time);
+                if(playTimer)queuePlayback();
+            }).catch(()=>{
+                if(pendingSatellite!==request)return;
+                pendingSatellite=null;
+                stopPlayback();
+                if (!overlayLayer) clock.textContent='影像不可用';
+                const warning=document.getElementById('dataWarning');
+                warning.textContent=bj(frame.time)+' 北京时间的观测帧加载失败';
+                warning.style.display='block';
+            });
+        }
+
+
+        // 全局数据时效状态（cycle 已发布多久）
+        let dataStaleHours = 0;
+        let dataStaleThreshold = 6;  // 超过 6 小时判定为过期
+
+        let streetTiles='', detailEndpoint='', offlineMode=true, initialUpdate;
+        async function loadRuntime(){
+            try {
+                const cfg=await (await fetch(SERVICE_URL+'/runtime.json')).json();
+                document.getElementById('historyExport').hidden=!cfg.update || cfg.mode==='demo';
+                offlineMode=!['local','demo'].includes(cfg.mode);
+                onlinePoints=!offlineMode && cfg.online_points===true;
+                streetTiles=cfg.street_tiles || '';
+                const streets=document.getElementById('streetSwitch');
+                streets.disabled=offlineMode && !streetTiles;
+                if(offlineMode){
+                    document.title='天气地图 · 内网版';
+                    initialUpdate=cfg.update;
+                    detailEndpoint=cfg.search_url || '';
+                    detailSearch.textContent='内网查街道、小区和建筑';
+                    document.getElementById('searchSource').textContent=detailEndpoint?'仅查询内网 Photon · © OpenStreetMap contributors':'当前内网支持城市、地名和经纬度定位';
+                    if(!detailEndpoint)placeInput.placeholder='城市、地名或坐标';
+                    streets.title=streetTiles?'内网街道底图':'未配置内网街道服务，保留基础道路';
+                    const canDownload=!!initialUpdate && cfg.allow_history_download===true;
+                    document.getElementById('historyDownload').hidden=!canDownload;
+                    document.getElementById('historyLoad').textContent='加载本地预报';
+                    document.getElementById('historyExport').textContent='导出本地时段 ZIP';
+                    document.querySelector('.history-help').textContent=canDownload
+                        ?'含起止整点。经公司允许后可从 NOAA 下载缺少的时次，存入内网并直接回放。无需开启自动更新。'
+                        :initialUpdate?'仅加载内网已有资料。缺少时可导入历史 ZIP。':'按北京时间逐小时查询内网预报。缺少时可下载清单交给管理员。';
+                    document.getElementById('historyLatest').textContent='返回内网最新';
+                }else{
+                    detailEndpoint='https://photon.komoot.io/api/';
+                    streets.title=streetTiles?'加载详细街道':'加载详细街道，默认使用联网 OpenStreetMap';
+                }
+                detailSearch.hidden=!detailEndpoint;
+                if(cfg.mode==='local')initialUpdate=cfg.update || {status:'restart'};
+                if(cfg.mode==='demo'){
+                    document.title='天气地图 · 历史样例';
+                    document.querySelector('.header h1').textContent='天气地图 · 历史样例';
+                }}
+            catch {onlinePoints=false;}
+            document.getElementById('onlinePoint').hidden=!onlinePoints;
+        }
+        async function readManifest() {
+            const response = await fetch(`${SERVICE_URL}/manifest.json`, {
+                cache: 'no-store', signal: AbortSignal.timeout(8000)
+            });
+            if (!response.ok) throw Error('HTTP ' + response.status);
+            const manifest = await response.json();
+            const cycle = manifest?.latest_cycle;
+            if (!cycle) return null;
+            const hours = cycle.available_hours;
+            if (!cycle.key || !Number.isFinite(Date.parse(cycle.init_utc)) ||
+                !Number.isFinite(Date.parse(cycle.end_utc)) || !Array.isArray(hours) ||
+                !hours.length || !hours.every(Number.isInteger) || cycle.max_hour !== Math.max(...hours)) {
+                throw Error('预报批次信息不完整');
+            }
+            return manifest;
+        }
+
+        async function loadManifest() {
+            if (historyFrames.length) return;
+            const request = historyRequest;
+            try {
+                const next = await readManifest();
+                if (request !== historyRequest || historyFrames.length || !next) return;
+                if (next.latest_cycle.key !== dataManifest?.latest_cycle?.key) currentHour=null;
+                dataManifest=next;
+                if(currentLayer!=='satellite') configureForecastSlider();
+                updateServiceStatus();
+                updateDataAge();
+                showStaleBannerIfNeeded();
+            } catch (e) {
+                console.warn('加载数据清单失败', e);
+            }
+        }
+
+        function updateDataAge() {
+            if (!dataManifest?.latest_cycle) {
+                dataStaleHours = Infinity;
+                return;
+            }
+            const cycle = dataManifest.latest_cycle;
+            const initUtc = new Date(cycle.init_utc);
+            const now = new Date();
+            const totalHours = (now - initUtc) / 3600000;
+            // 数据"过期时长"= 总时长 - max_hour（因为超过 max_hour 都是未来）
+            dataStaleHours = Math.max(0, totalHours - cycle.max_hour);
+        }
+
+        function isDataStale() {
+            return dataStaleHours > dataStaleThreshold;
+        }
+
+        function showStaleBannerIfNeeded() {
+            const banner = document.getElementById('staleBanner');
+            if (!banner) return;
+            if (historyFrames.length || !isDataStale() || currentLayer==='satellite') {
+                banner.style.display = 'none';
+                return;
+            }
+            const cycle = dataManifest?.latest_cycle;
+            if (!cycle) { banner.style.display='none';return; }
+            banner.textContent='已过期 '+Math.floor(dataStaleHours)+' 小时';
+            banner.title='预报有效期至北京时间 '+bj(cycle.end_utc);
+            banner.style.display = 'flex';
+        }
+
+        function configureForecastSlider() {
+            if(historyFrames.length){
+                const slider=document.getElementById('timeSlider');
+                slider.max=historyFrames.length-1;
+                slider.value=historyIndex;
+                slider.disabled=historyFrames.length<2;return;
+            }
+            const cycle=dataManifest?.latest_cycle;
+            const hours=cycle?.available_hours || [];
+            const slider=document.getElementById('timeSlider');
+            if(hours.length && !hours.includes(currentHour)) {
+                const elapsed=(Date.now()-Date.parse(cycle.init_utc))/3600000;
+                currentHour=hours.reduce((a,b)=>Math.abs(a-elapsed)<=Math.abs(b-elapsed)?a:b);
+            }
+            slider.min=0; slider.max=Math.max(0,hours.length-1);
+            slider.value=Math.max(0,hours.indexOf(currentHour)); slider.disabled=hours.length<2;
+        }
+        function isHourAvailable(hour) {
+            return {ok: !!dataManifest?.latest_cycle?.available_hours.includes(hour), forecast_hour:hour};
+        }
+        function showDataWarning() {
+            const box=document.getElementById('dataWarning');
+            box.textContent='没有已验证的预报批次，请更新或导入数据。';box.style.display='block';
+        }
+        function hideDataWarning() {
+            const banner = document.getElementById('dataWarning');
+            if (banner) banner.style.display = 'none';
+        }
+
+        function updateTime() {
+            const slider = document.getElementById('timeSlider');
+            if (currentLayer==='satellite') {selectedSatellite=satellite.frames[Number(slider.value)]?.time; satelliteView();return;}
+            if(historyFrames.length)selectHistoryFrame(Number(slider.value));
+            const hours=dataManifest?.latest_cycle?.available_hours || [];
+            if(!historyFrames.length)currentHour=hours[Number(slider.value)];
+            refreshCityTemperatures();updateServiceStatus();
+            drawTimeline();
+            document.getElementById('currentTime').textContent = formatTimelineLabel();
+            updateTargetClock();
+
+            if (lastPoint) onMapClick(lastPoint, true);
+            // 数据时效检查
+            updateDataAge();
+            showStaleBannerIfNeeded();
+
+            const check = isHourAvailable(currentHour);
+            if (check.ok) {
+                hideDataWarning();
+                renderForecast();
+            } else {
+                discardPendingForecast();clearPrepared();
+                if (overlayLayer) {
+                    map.removeLayer(overlayLayer);
+                    overlayLayer = null;
+                }
+
+                stopWindParticles();
+                showDataWarning(currentHour);
+            }
+        }
+
+        let refreshing = false;
+        async function refreshForecast() {
+            if (!map || refreshing || document.hidden) return;
+            refreshing = true;
+            const previous = dataManifest?.generated_at;
+            try {
+                await loadManifest();
+                const newest=satellite.frames.at(-1)?.time;
+                await readSatellite();
+                if(currentLayer==='satellite'){
+                    updateServiceStatus();
+                    document.getElementById('staleBanner').style.display='none';
+                    if(satellite.frames.at(-1)?.time!==newest){if(selectedSatellite===newest) selectedSatellite=''; satelliteView();}
+                } else if (dataManifest?.generated_at !== previous) updateTime();
+            } finally {
+                refreshing = false;
+            }
+        }
+        window.addEventListener('focus', refreshForecast);
+        document.addEventListener('visibilitychange', refreshForecast);
+        setInterval(refreshForecast, 15000);
+
+        function formatTimelineLabel() {
+            const source=offlineMode?(dataManifest?.sample?'历史样例':'内网最新'):'本机最新';
+            return currentHour==null?'暂无预报':(historyFrames.length?'历史预报':source)+' +'+currentHour+'h';
+        }
+
+        const beijingTime = new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',timeStyle:'medium',hour12:false});
+        function updateBeijingClock() {
+            document.getElementById('beijingClock').textContent = beijingTime.format(Date.now());
+        }
+
+        function updateTargetClock() {
+            const check = dataManifest?.latest_cycle && isHourAvailable(currentHour);
+            const target = check?.ok ? new Date(Date.parse(dataManifest.latest_cycle.init_utc) +
+                check.forecast_hour * 3600000) : selectedTimelineDate();
+            document.getElementById('targetClock').textContent = check?.ok?bj(target):'--';
+        }
+
+        function stepFrame(step,loop=false) {
+            const slider=document.getElementById('timeSlider');
+            if (slider.disabled) return;
+            let index=Number(slider.value)+step;
+            if (loop && index>Number(slider.max)) index=0;
+            slider.value=index; updateTime();
+        }
+        function prevTime(){stopPlayback();stepFrame(-1);}
+        function nextTime(){stopPlayback();stepFrame(1);}
+        function cancelPlaybackQueue(){
+            if(!playTimer)return;
+            clearTimeout(playTimer.timeout);
+            playTimer.controller?.abort();
+            readyWind=null;
+        }
+        async function queuePlayback(){
+            if(!playTimer || nextForecastLayer || pendingSatellite)return;
+            cancelPlaybackQueue();
+            const controller=playTimer.controller=new AbortController();
+            const signal=controller.signal;
+            const deadline=performance.now()+playbackInterval;
+            const slider=document.getElementById('timeSlider');
+            const index=(Number(slider.value)+1)%(Number(slider.max)+1);
+            if(slider.disabled){stopPlayback();return;}
+            try{
+                if(currentLayer==='satellite'){
+                    await decodeSatellite(satellite.frames[index]);
+                }else{
+                    const archived=historyFrames[index];
+                    const active=dataManifest.latest_cycle;
+                    const frame=new URLSearchParams({
+                        cycle:archived?.cycle ?? active.key,
+                        hour:archived?.hour ?? active.available_hours[index]
+                    }).toString();
+                    const next=tileLayerFor(frame,currentLayer==='wind'?'wind_speed':currentLayer);
+                    const wind=loadWindGrid(frame,windArea(),signal).catch(()=>null);
+                    if(next.isLoading())await new Promise(resolve=>{
+                        next.once('load',resolve);
+                        signal.addEventListener('abort',()=>{next.off('load',resolve);resolve();},{once:true});
+                    });
+                    if(signal.aborted)return;
+                    const images=Object.values(next._tiles).filter(t=>t.current).map(t=>t.el);
+                    await Promise.all(images.map(img=>img.ready));
+                    const grid=await wind;
+                    if(!signal.aborted && grid)readyWind={frame,grid};
+                }
+            }catch{
+                // The foreground loader handles tile retries and errors.
+            }
+            if(signal.aborted)return;
+            playTimer.timeout=setTimeout(()=>{
+                if(!signal.aborted)stepFrame(1,true);
+            },Math.max(0,deadline-performance.now()));
+        }
+        function stopPlayback(){
+            if(!playTimer)return;
+            cancelPlaybackQueue();finishBlend();playTimer=null;
+            warmViewport();
+            const btn=document.getElementById('playButton');btn.classList.remove('playing');btn.setAttribute('aria-label','播放时间轴');
+        }
+        function togglePlay(){
+            if(playTimer){stopPlayback();return;}
+            if(document.getElementById('timeSlider').disabled)return;
+            const btn=document.getElementById('playButton');btn.classList.add('playing');btn.setAttribute('aria-label','暂停播放');
+            playTimer={};
+            clearPrepared();
+            queuePlayback();
+        }
+        document.addEventListener('visibilitychange',()=>{if(document.hidden)stopPlayback();});
+
+        // 地图控制
+        // ============================================
+
+        function zoomIn() {
+            map.zoomIn();
+        }
+
+        function zoomOut() {
+            map.zoomOut();
+        }
+
+        function worldZoom() {
+            return Math.max(2, Math.ceil(Math.log2(document.getElementById('map').clientWidth / 256)));
+        }
+
+        function resetView() {
+            map.setView([20.0, 0.0], worldZoom());
+        }
+
+        // ============================================
+        // 页面加载完成后初始化
+        // ============================================
+
+        async function initialize() {
+            for (const item of document.querySelectorAll('.weather-item')) {
+                item.title=item.textContent.trim();
+                item.setAttribute('aria-label',item.title);
+                item.setAttribute('aria-pressed',item.classList.contains('active'));
+            }
+            await Promise.all([loadManifest(),readSatellite(),loadRuntime()]);
+            const historyForm=document.querySelector('#historyMenu form');
+            historyForm.addEventListener('input',()=>{
+                ++historyRequest;
+                document.getElementById('historyPlan').hidden=true;
+                document.getElementById('historyMessage').textContent='';
+            });
+            const end=new Date(Math.min(Date.now(),Date.parse(dataManifest?.latest_cycle?.end_utc)||Date.now()));
+            end.setUTCMinutes(0,0,0);
+            historyForm.elements.end.value=historyLocalValue(end);
+            historyForm.elements.start.value=historyLocalValue(new Date(end-3*3600000));
+            initMap();
+            if(initialUpdate)setupUpdates(initialUpdate);
+            new ResizeObserver(drawTimeline).observe(document.querySelector('.timeline-track'));
+            updateTime();
+            updateBeijingClock();
+            setInterval(updateBeijingClock,1000);
+        }
+        initialize();
+    </script>
+</body>
+</html>

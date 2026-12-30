@@ -1,0 +1,93 @@
+{
+  "generated_at": "2026-12-09T16:52:09.776165Z",
+  "latest_cycle": {
+    "key": "20261208_06",
+    "init_utc": "2026-12-08T06:00:00Z",
+    "init_beijing": "2026-12-08T14:00:00",
+    "end_utc": "2026-12-09T09:00:00Z",
+    "end_beijing": "2026-12-09T17:00:00",
+    "max_hour": 27,
+    "available_hours": [
+      24,
+      27
+    ]
+  },
+  "cycle_count": 1,
+  "all_cycles": [
+    "20261208_06"
+  ],
+  "available_hours": [
+    24,
+    27
+  ],
+  "min_hour": 24,
+  "max_hour": 27,
+  "variables": {
+    "clouds": {
+      "min_hour": 24,
+      "max_hour": 27,
+      "hours": [
+        24,
+        27
+      ]
+    },
+    "humidity": {
+      "min_hour": 24,
+      "max_hour": 27,
+      "hours": [
+        24,
+        27
+      ]
+    },
+    "precipitation": {
+      "min_hour": 24,
+      "max_hour": 27,
+      "hours": [
+        24,
+        27
+      ]
+    },
+    "pressure": {
+      "min_hour": 24,
+      "max_hour": 27,
+      "hours": [
+        24,
+        27
+      ]
+    },
+    "temperature": {
+      "min_hour": 24,
+      "max_hour": 27,
+      "hours": [
+        24,
+        27
+      ]
+    },
+    "wind_u": {
+      "min_hour": 24,
+      "max_hour": 27,
+      "hours": [
+        24,
+        27
+      ]
+    },
+    "wind_v": {
+      "min_hour": 24,
+      "max_hour": 27,
+      "hours": [
+        24,
+        27
+      ]
+    }
+  },
+  "precipitation_intervals": {
+    "24": [
+      "2026-12-09T00:00:00Z",
+      "2026-12-09T06:00:00Z"
+    ],
+    "27": [
+      "2026-12-09T06:00:00Z",
+      "2026-12-09T09:00:00Z"
+    ]
+  }
+}
