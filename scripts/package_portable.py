@@ -163,7 +163,7 @@ def build():
             for src in package_offline.distribution_files():
                 name = src.relative_to(ROOT).as_posix()
                 if name.startswith(("frontend/", "styles/")) or name in (
-                    "config.py", "NOTICE.md", "scripts/__init__.py", "scripts/batch.py",
+                    "config.py", "LICENSE", "NOTICE.md", "scripts/__init__.py", "scripts/batch.py",
                     "scripts/gfs_downloader.py", "scripts/update_satellite.py", "scripts/weather_http.py",
                     "scripts/transfer.py", "scripts/generate_manifest.py", "deploy/offline/settings.example.json",
                     "docs/OFFLINE.md", "deploy/offline/nginx.conf.example",

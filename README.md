@@ -91,4 +91,6 @@ py -3.14 -m venv .venv
 
 [地图操作与数据说明](docs/GUIDE.md) · [开发与测试](CONTRIBUTING.md) · [构建与发布](docs/PUBLISH.md) · [数据来源与授权](NOTICE.md)
 
-项目自有代码当前保留权利，尚未指定开源许可证。第三方数据、地图和组件的来源与授权说明见 [NOTICE.md](NOTICE.md)。
+## 许可证
+
+项目自有代码采用 [MIT License](LICENSE)。第三方数据、地图和组件遵循各自的许可条款，详见 [NOTICE.md](NOTICE.md)。

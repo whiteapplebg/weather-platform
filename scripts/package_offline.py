@@ -11,7 +11,7 @@ def distribution_files(*, offline=True):
     files = [ROOT / name for name in (
         "config.py", "requirements-runtime.txt",
         "scripts/gfs_downloader.py", "scripts/update_satellite.py", "scripts/weather_http.py",
-        "NOTICE.md", "docs/OFFLINE.md",
+        "LICENSE", "NOTICE.md", "docs/OFFLINE.md",
         "scripts/__init__.py", "scripts/transfer.py", "scripts/batch.py",
         "scripts/generate_manifest.py", "frontend/paths.py", "frontend/updates.py",
         "frontend/proxy_server.py", "frontend/forecast.py", "frontend/history.py", "frontend/history_package.py",

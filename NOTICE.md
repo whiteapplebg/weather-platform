@@ -1,6 +1,11 @@
 # 数据与许可说明
 
-- 自有代码目前保留权利，尚未授予通用开源许可。公开展示与许可他人复制、修改、再分发是不同决定。
+本项目自有代码采用 [MIT License](LICENSE)，版权所有 © 2026 whiteapplebg。分发代码或其实质性部分时，请保留原版权声明和许可全文。
+
+## 第三方资源
+
+以下数据、地图、图像和组件适用各自的许可与使用条款。
+
 - 预报来自 NOAA/NCEP GFS 0.25°。数据说明与分发入口：[NOMADS](https://nomads.ncep.noaa.gov/)。截图中的数值为模型预报，不构成实况观测。
 - 当前昼夜显示根据 [EUMETSAT EUMETView](https://view.eumetsat.int/) 发布的 Geo Ring Natural Colour RGB 和 Geo Ring IR10.8 μm 影像加工；海陆底色为地图配色。
 - 历史样例的多星合成亮温来自 [NOAA CPC 全球红外观测目录](https://ftp.cpc.ncep.noaa.gov/precip/global_full_res_IR/)。蓝白配色由本项目按亮温映射。

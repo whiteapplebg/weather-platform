@@ -6,7 +6,7 @@
 
 ## 1. 检查公开范围
 
-- 检查 [NOTICE.md](../NOTICE.md) 中的自有代码授权状态和第三方数据来源。当前未选择开源许可证。公开发布前请确认代码、样例数据、截图和地图资源可以按预期方式分发。可先建立私有仓库验收。
+- 项目自有代码采用 [MIT License](../LICENSE)，发布包须包含根目录的 `LICENSE` 文件。公开发布前请核对 [NOTICE.md](../NOTICE.md) 中的第三方授权，确认样例数据、截图和地图资源可以按预期方式分发。
 - 仅提交 `.env.example` 中的示例配置。真实凭据、公司内网配置、个人简历、运行数据、日志、虚拟环境、依赖目录和压缩包均应留在本地。
 - 运行 `git config user.name` 和 `git config user.email` 核对提交署名。若希望隐藏个人邮箱，可从 [GitHub 邮箱设置](https://github.com/settings/emails) 复制自己的 noreply 地址，然后在当前目录运行 `git config user.email "复制的完整地址"`。参阅 [GitHub 邮箱说明](https://docs.github.com/zh/account-and-profile/concepts/email-addresses)。
 
