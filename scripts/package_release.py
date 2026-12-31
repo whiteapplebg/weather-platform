@@ -13,7 +13,7 @@ ROOT = package_offline.ROOT
 def build_online(dist):
     files = package_offline.distribution_files(offline=False)
     files.extend(ROOT / name for name in (
-        "README.md", "CONTRIBUTING.md", ".env.example", ".gitignore", ".gitattributes",
+        "README.md", "README.zh-CN.md", "CONTRIBUTING.md", ".env.example", ".gitignore", ".gitattributes",
         "requirements.txt", "main.py", "联网版/启动联网版.bat", "联网版/下载数据.bat",
         "联网版/准备离线依赖.bat", "联网版/制作内网数据包.bat", "联网版/使用说明.txt",
         "docs/GUIDE.md", "docs/PUBLISH.md", "docs/forecast.jpg", "docs/history.jpg", "docs/satellite.jpg",

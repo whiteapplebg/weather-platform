@@ -1,6 +1,6 @@
 # 首次上传和发布新版本
 
-[返回项目首页](../README.md) · [贡献与测试](../CONTRIBUTING.md) · [数据与授权](../NOTICE.md)
+[返回项目首页](../README.zh-CN.md) · [贡献与测试](../CONTRIBUTING.md) · [数据与授权](../NOTICE.md)
 
 **一次提交源码，另外发布两个下载包。** 仓库保存源文件、必要的基础地图、固定的历史样例、文档和测试。下载包与校验文件放在 GitHub Releases。以下示例适用于 Windows PowerShell，请在包含 `.github`、`scripts` 和 `README.md` 的源码根目录执行。
 
@@ -12,7 +12,7 @@
 
 ## 2. 验证并打包
 
-先完成 [联网版依赖安装](../README.md#联网版部署)。依次执行，遇到错误先停下排查。
+先完成 [联网版依赖安装](../README.zh-CN.md#联网版部署)。依次执行，遇到错误先停下排查。
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip check
